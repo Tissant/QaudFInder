@@ -13,7 +13,7 @@ struct QaudFInderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             ContentView()
         }
         .windowResizability(.contentMinSize)   // 창을 칸 배치의 최소 크기보다 작게 줄일 수 없게
@@ -72,6 +72,11 @@ extension KeyCombo {
 
 // MARK: - 앱 종료 직전 확인: 복사·이동이 진행 중이면 물어봄
 
+// Dock 메뉴가 쓸 「새 창 열기」 동작 (ContentView가 등록)
+enum NewWindowOpener {
+    static var open: (() -> Void)? = nil
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         ServiceSupport.register()          // 우클릭 메뉴에 "서비스" 붙이기
@@ -87,8 +92,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openNewWindow() {
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(#selector(NSResponder.newWindowForTab(_:)), to: nil, from: nil)
+        // SwiftUI의 openWindow로 직접 새 창을 만듦 (다른 데스크탑에서 눌러도 동작).
+        // 창이 하나도 없을 때만 예전 방식으로
+        if let open = NewWindowOpener.open {
+            open()
+        } else {
+            NSApp.sendAction(#selector(NSResponder.newWindowForTab(_:)), to: nil, from: nil)
+        }
+        DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

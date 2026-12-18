@@ -203,6 +203,10 @@ Why not SF Symbols? The SF Symbols license allows symbols for UI mockups of apps
 
 The apps listed under *Open With* had no icon: this macOS ignores the menu item's image, so the icon is now inserted in front of the title text (as a text attachment). Also fixed garbled characters in the About window (the credits file lacked a UTF-8 declaration) and added *New Window* to the Dock icon's right-click menu.
 
+### 1.4.2. Instant refresh
+
+Auto-refresh used a single-folder watcher, so it missed changes inside expanded subfolders and changes to file contents (size, modified date). It now uses FSEvents (macOS's built-in folder-tree change notification) on the whole shown folder. To stay light: events are gathered for 0.3 s, a refresh happens at most once per second, and the folder size is recomputed at most every 10 s during auto-refresh. The root `/`, `/Volumes` and network disks keep the old single-folder watcher. Also fixed the Dock menu's *New Window* when chosen from another Space (it now opens the window with SwiftUI's `openWindow`).
+
 ---
 
 ## 4. Problems and solutions

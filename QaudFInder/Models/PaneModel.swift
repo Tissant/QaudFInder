@@ -177,9 +177,59 @@ final class PaneModel: ObservableObject {
     // 짧은 시간에 여러 번 바뀌면 0.4초 기다렸다가 한 번만 새로고침합니다.
     // (폴더 안 파일의 "내용"만 바뀐 경우는 알려 주지 않을 수 있어 ⟳ 버튼은 남겨 둡니다)
 
+    // 1.4.2: 보고 있는 폴더 "안쪽 전부"(펼친 하위 폴더, 파일 내용 변경 포함)를 FSEvents로 감시합니다.
+    // FSEvents = macOS가 폴더 아래의 변화를 한꺼번에 알려 주는 기본 기능입니다.
+    // 최상위(/)나 네트워크 디스크는 부담이 크거나 지원이 약해서 예전 방식(지금 폴더만)을 씁니다.
+    nonisolated private final class FSBox {
+        nonisolated let handler: () -> Void
+        nonisolated init(_ handler: @escaping () -> Void) { self.handler = handler }
+    }
+    private var fsStream: FSEventStreamRef? = nil
+    private var fsBox: FSBox? = nil
+    private var lastAutoReload = Date.distantPast
+    private var lastSizeCompute = Date.distantPast
+
+    nonisolated private static let fsCallback: FSEventStreamCallback = { _, info, _, _, _, _ in
+        guard let info else { return }
+        Unmanaged<FSBox>.fromOpaque(info).takeUnretainedValue().handler()
+    }
+
+    private func stopFSEvents() {
+        guard let stream = fsStream else { return }
+        FSEventStreamStop(stream)
+        FSEventStreamInvalidate(stream)
+        FSEventStreamRelease(stream)
+        fsStream = nil
+        fsBox = nil
+    }
+
+    private func startFSEvents() -> Bool {
+        stopFSEvents()
+        let path = currentURL.path
+        let rv = try? currentURL.resourceValues(forKeys: [.volumeIsLocalKey])
+        guard path != "/", path != "/Volumes", rv?.volumeIsLocal ?? false else { return false }
+        let box = FSBox { [weak self] in
+            MainActor.assumeIsolated { self?.scheduleAutoReload() }
+        }
+        var ctx = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(box).toOpaque(),
+                                       retain: nil, release: nil, copyDescription: nil)
+        let flags = UInt32(kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer)
+        guard let stream = FSEventStreamCreate(nil, PaneModel.fsCallback, &ctx, [path] as CFArray,
+                                               FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+                                               0.3, flags) else { return false }
+        FSEventStreamSetDispatchQueue(stream, .main)
+        guard FSEventStreamStart(stream) else {
+            FSEventStreamInvalidate(stream); FSEventStreamRelease(stream); return false
+        }
+        fsStream = stream
+        fsBox = box
+        return true
+    }
+
     private func startWatching() {
         watcher?.cancel()
         watcher = nil
+        if startFSEvents() { return }
         let fd = Darwin.open(currentURL.path, O_EVTONLY)        // O_EVTONLY: 감시만 하므로 디스크 꺼내기를 막지 않음
         guard fd >= 0 else { return }
         let source = DispatchSource.makeFileSystemObjectSource(
@@ -199,6 +249,7 @@ final class PaneModel: ObservableObject {
     func stopWatching() {
         watcher?.cancel()
         watcher = nil
+        stopFSEvents()
         sizeTask?.cancel()
         autoReloadTask?.cancel()
     }
@@ -206,11 +257,14 @@ final class PaneModel: ObservableObject {
     private func scheduleAutoReload() {
         autoReloadTask?.cancel()
         autoReloadTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(400))
+            // 변화가 잦은 폴더(빌드 폴더 등)에서는 최소 1초 간격으로만 새로고침
+            let wait = max(0.4, 1.0 - Date().timeIntervalSince(self?.lastAutoReload ?? .distantPast))
+            try? await Task.sleep(for: .milliseconds(Int(wait * 1000)))
             guard !Task.isCancelled, let self else { return }
-            self.reload(keepError: true)
-            // 폴더 자체가 지워지거나 이름이 바뀌었을 수도 있으니 감시를 다시 걸기
-            self.startWatching()
+            self.lastAutoReload = Date()
+            self.reload(keepError: true, auto: true)
+            // 폴더 자체가 지워지거나 이름이 바뀌었을 수도 있으니 (예전 방식일 때) 감시를 다시 걸기
+            if self.fsStream == nil { self.startWatching() }
         }
     }
 
@@ -315,7 +369,7 @@ final class PaneModel: ObservableObject {
         })
     }
 
-    func reload(keepError: Bool = false) {
+    func reload(keepError: Bool = false, auto: Bool = false) {
         reloadCount += 1
         do {
             let newItems = try loadItems(in: currentURL)
@@ -331,7 +385,11 @@ final class PaneModel: ObservableObject {
         let kept = selection.filter { existing.contains($0) || FileManager.default.fileExists(atPath: $0.path) }
         if kept != selection { selection = kept }
 
-        computeFolderSize()
+        // 자동 새로고침 때는 폴더 용량을 10초에 한 번만 다시 계산 (디스크 부담 줄이기)
+        if !auto || Date().timeIntervalSince(lastSizeCompute) > 10 {
+            lastSizeCompute = Date()
+            computeFolderSize()
+        }
     }
 
     // 아래쪽 경로 막대용: [/, /Users, /Users/me, /Users/me/Desktop]

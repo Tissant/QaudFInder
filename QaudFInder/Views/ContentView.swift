@@ -128,6 +128,7 @@ final class WindowPanes: ObservableObject {
 
 struct ContentView: View {
     @StateObject private var window = WindowPanes()
+    @Environment(\.openWindow) private var openWindow
 
     @State private var selection: [Int] = []              // ⌘ 클릭으로 고른 칸 (1개 = 나누기, 2개 = 합치기)
     @State private var areaSize: CGSize = .zero           // 칸 영역 크기
@@ -165,6 +166,7 @@ struct ContentView: View {
         .onDisappear { window.windowClosed() }     // 창을 닫을 때
         // 활성 칸이 배치에 없으면(지난번 배치를 불러왔을 때 등) 왼쪽 위 칸으로
         .onAppear {
+            NewWindowOpener.open = { openWindow(id: "main") }
             if window.panes[activePane] == nil, let first = window.layout.readingOrder.first { activePane = first }
             window.setActive(activePane)
         }
