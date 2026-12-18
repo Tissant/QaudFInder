@@ -39,7 +39,7 @@ QaudFInder splits one window into **several panes (up to 6)**, each with its own
 - **Settings window** (`⌘,` or the gear button, top right): startup layout, start folder per pane, view, file operations, sidebar, **custom keyboard shortcuts**, reset
 
 **Browsing**
-- List view with sortable columns (Name / Date Modified / Size / Kind) and **expandable folders** (`›` disclosure, `→` / `←`)
+- List view in two styles (Simple: names only / Detailed, switch with ⌘+click on the list button) with sortable columns you can choose by right-clicking the header (Modified, Created, Last Opened, Added, Size, Kind, Version) and **expandable folders** (`›` disclosure, `→` / `←`)
 - Icon view: ⌘-click the icon-view button for **icon size** (50–300%) and **grid spacing** (50–150%) sliders (per pane)
 - **File content previews** (thumbnails) for images, PDFs, videos, documents
 - Quick Look with `Space`; keep it open and use the arrow keys to browse

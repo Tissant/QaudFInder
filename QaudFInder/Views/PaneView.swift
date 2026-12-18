@@ -121,7 +121,11 @@ struct PaneView: View {
                     .popover(isPresented: $showIconSize, arrowEdge: .bottom) {
                         IconSizePopover(scale: $model.iconScale, spacing: $model.gridSpacing) { showIconSize = false }
                     }
-                viewModeButton(.list, symbol: "list.bullet", help: "리스트 보기")
+                viewModeButton(.list,
+                               symbol: model.listDetail ? "list.bullet.rectangle" : "list.bullet",
+                               help: model.listDetail
+                                   ? "리스트 보기: 자세히 (⌘ 누른 채 클릭: 간단히 보기로)"
+                                   : "리스트 보기: 간단히 (⌘ 누른 채 클릭: 자세히 보기로)")
             }
             .padding(2)
             .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.08)))
@@ -159,6 +163,9 @@ struct PaneView: View {
             if mode == .icon && NSEvent.modifierFlags.contains(.command) {
                 model.viewMode = .icon
                 showIconSize = true
+            } else if mode == .list && NSEvent.modifierFlags.contains(.command) {
+                model.listDetail.toggle()        // ⌘ + 리스트 단추: 간단히 ↔ 자세히 (아이콘 보기 중이어도 리스트로 이동)
+                model.viewMode = .list
             } else {
                 model.viewMode = mode
             }

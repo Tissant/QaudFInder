@@ -21,6 +21,14 @@ final class PaneModel: ObservableObject {
     @Published var viewMode: ViewMode {
         didSet { store?.set(viewMode.rawValue, forKey: "pane\(index).viewMode") }
     }
+    // 1.5.0: 리스트의 두 방식 (자세히: 열이 보임 / 간단히: 이름만) — 칸마다 저장. 예전 저장값 "list"는 자세히
+    @Published var listDetail: Bool {
+        didSet { store?.set(listDetail, forKey: "pane\(index).listDetail") }
+    }
+    // 자세히 보기에서 보이는 열 (이름 열은 항상 보임) — 칸마다 저장
+    @Published private(set) var visibleColumns: [ListColumn] {
+        didSet { store?.set(visibleColumns.map(\.rawValue), forKey: "pane\(index).columns") }
+    }
     @Published private(set) var sortKey: SortKey
     @Published private(set) var sortAscending: Bool
     @Published private(set) var focusRequest = 0     // 숫자가 바뀌면 목록이 키보드 포커스를 가져감
@@ -72,6 +80,10 @@ final class PaneModel: ObservableObject {
         let savedMode = defaults?.string(forKey: "pane\(index).viewMode")
             .flatMap { ViewMode(rawValue: $0) } ?? AppSettings.shared.newViewMode
         _viewMode = Published(initialValue: savedMode)
+        _listDetail = Published(initialValue: defaults?.object(forKey: "pane\(index).listDetail") as? Bool
+                                ?? AppSettings.shared.newListDetail)
+        _visibleColumns = Published(initialValue: (defaults?.stringArray(forKey: "pane\(index).columns"))
+            .map { $0.compactMap { ListColumn(rawValue: $0) } } ?? ListColumn.defaults)
         let savedSort = defaults?.string(forKey: "pane\(index).sortKey")
             .flatMap { SortKey(rawValue: $0) } ?? .name
         _sortKey = Published(initialValue: savedSort)
@@ -89,7 +101,7 @@ final class PaneModel: ObservableObject {
     // 칸을 합쳐서 없어진 칸, 새로 나눈 칸의 저장 값을 지움
     // (예전에 같은 번호였던 칸의 폴더가 새 칸에 섞이지 않게)
     static func forgetSaved(_ index: Int) {
-        for key in ["path", "viewMode", "sortKey", "sortAscending", "showHidden"] {
+        for key in ["path", "viewMode", "listDetail", "columns", "sortKey", "sortAscending", "showHidden"] {
             UserDefaults.standard.removeObject(forKey: "pane\(index).\(key)")
         }
     }
@@ -97,6 +109,8 @@ final class PaneModel: ObservableObject {
     // 칸을 나눌 때: 새 칸이 나눈 칸과 같은 보기 방식·정렬·숨김 파일·아이콘 크기로 시작
     func copyViewSettings(from other: PaneModel) {
         viewMode = other.viewMode
+        listDetail = other.listDetail
+        visibleColumns = other.visibleColumns
         setSort(other.sortKey, ascending: other.sortAscending)
         if showHidden != other.showHidden { toggleHidden() }
         iconScale = other.iconScale
@@ -302,6 +316,18 @@ final class PaneModel: ObservableObject {
         return selection.first
     }
 
+    // MARK: 열 고르기 (자세히 보기)
+
+    func toggleColumn(_ column: ListColumn) {
+        if visibleColumns.contains(column) {
+            visibleColumns.removeAll { $0 == column }
+        } else {
+            visibleColumns = ListColumn.allCases.filter { visibleColumns.contains($0) || $0 == column }
+        }
+    }
+
+    func resetColumns() { visibleColumns = ListColumn.defaults }
+
     // MARK: 정렬
 
     func setSort(_ key: SortKey, ascending: Bool) {
@@ -326,6 +352,9 @@ final class PaneModel: ObservableObject {
             case .modified: result = Self.compare(a.modified ?? .distantPast, b.modified ?? .distantPast)
             case .size:     result = Self.compare(a.size ?? -1, b.size ?? -1)
             case .kind:     result = a.kind.localizedStandardCompare(b.kind)
+            case .created:  result = Self.compare(a.created ?? .distantPast, b.created ?? .distantPast)
+            case .lastUsed: result = Self.compare(a.lastUsed ?? .distantPast, b.lastUsed ?? .distantPast)
+            case .added:    result = Self.compare(a.added ?? .distantPast, b.added ?? .distantPast)
             }
             if result == .orderedSame {
                 return a.name.localizedStandardCompare(b.name) == .orderedAscending
@@ -345,7 +374,8 @@ final class PaneModel: ObservableObject {
     func loadItems(in folder: URL) throws -> [FileItem] {
         let keys: [URLResourceKey] = [
             .isDirectoryKey, .isPackageKey, .fileSizeKey, .isHiddenKey,
-            .contentModificationDateKey, .localizedNameKey, .localizedTypeDescriptionKey
+            .contentModificationDateKey, .localizedNameKey, .localizedTypeDescriptionKey,
+            .creationDateKey, .contentAccessDateKey, .addedToDirectoryDateKey
         ]
         let urls = try FileManager.default.contentsOfDirectory(
             at: folder,
@@ -362,6 +392,9 @@ final class PaneModel: ObservableObject {
                 isDirectory: isDir,
                 size: isDir ? nil : v?.fileSize.map { Int64($0) },
                 modified: v?.contentModificationDate,
+                created: v?.creationDate,
+                lastUsed: v?.contentAccessDate,
+                added: v?.addedToDirectoryDate,
                 kind: v?.localizedTypeDescription ?? "",
                 isHidden: (v?.isHidden ?? false) || u.lastPathComponent.hasPrefix("."),
                 iconStamp: isDir ? IconStamps.shared.value(for: u) : 0

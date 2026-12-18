@@ -72,6 +72,10 @@ private struct ViewSettings: View {
                     Text("아이콘").tag(ViewMode.icon)
                     Text("리스트").tag(ViewMode.list)
                 }
+                Picker("리스트 방식", selection: $settings.newListDetail) {
+                    Text("자세히").tag(true)
+                    Text("간단히").tag(false)
+                }
                 PercentSlider(title: "기본 아이콘 크기", value: $settings.iconScale, range: 0.5...3.0)
                 PercentSlider(title: "기본 격자 간격", value: $settings.gridSpacing, range: 0.5...1.5)
                 Text("앱을 켤 때 각 칸이 이 크기·간격으로 시작합니다. 칸마다 바꾼 값(⌘+아이콘 보기 버튼)은 저장되지 않습니다.")

@@ -46,6 +46,7 @@ final class AppSettings: ObservableObject {
     // MARK: 보기
 
     @Published var newViewMode: ViewMode { didSet { save(newViewMode.rawValue, "newViewMode") } }
+    @Published var newListDetail: Bool { didSet { save(newListDetail, "newListDetail") } }   // 새 칸의 목록 방식: 자세히(true)/간단히
     @Published var iconScale: Double { didSet { save(iconScale, "iconScale") } }          // 0.5 ~ 3
     @Published var gridSpacing: Double { didSet { save(gridSpacing, "gridSpacing") } }    // 0.5 ~ 1.5
     @Published var showThumbnails: Bool { didSet { save(showThumbnails, "showThumbnails") } }
@@ -92,6 +93,7 @@ final class AppSettings: ObservableObject {
         startColumns = cols
         startRows = rows
         newViewMode = ViewMode(rawValue: value("newViewMode", ViewMode.list.rawValue)) ?? .list
+        newListDetail = value("newListDetail", true)
         iconScale = min(max(value("iconScale", 1.0), 0.5), 3.0)
         gridSpacing = min(max(value("gridSpacing", 1.0), 0.5), 1.5)
         showThumbnails = value("showThumbnails", true)
@@ -119,6 +121,7 @@ final class AppSettings: ObservableObject {
         startColumns = 2
         startRows = 2
         newViewMode = .list
+        newListDetail = true
         iconScale = 1.0
         gridSpacing = 1.0
         showThumbnails = true

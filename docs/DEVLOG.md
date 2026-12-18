@@ -207,6 +207,10 @@ The apps listed under *Open With* had no icon: this macOS ignores the menu item'
 
 Auto-refresh used a single-folder watcher, so it missed changes inside expanded subfolders and changes to file contents (size, modified date). It now uses FSEvents (macOS's built-in folder-tree change notification) on the whole shown folder. To stay light: events are gathered for 0.3 s, a refresh happens at most once per second, and the folder size is recomputed at most every 10 s during auto-refresh. The root `/`, `/Volumes` and network disks keep the old single-folder watcher. Also fixed the Dock menu's *New Window* when chosen from another Space (it now opens the window with SwiftUI's `openWindow`).
 
+### 1.5.0. Two list views and choosable columns
+
+The list view now has two styles, remembered per pane. **Simple** shows only the name column. **Detailed** is the previous list. Press the list button with ⌘ held to switch between them (plain click still toggles icon ↔ list). In Detailed view, right-click the column header to check which columns to show: Date Modified, Date Created, Date Last Opened, Date Added, Size, Kind, Version (Version has a value only for apps and packages). Saved choices are stored per pane (`pane{i}.listDetail`, `pane{i}.columns`); the old saved value `list` still means Detailed, so nothing changes after updating. Columns that need iCloud info or tags are left out for now.
+
 ---
 
 ## 4. Problems and solutions

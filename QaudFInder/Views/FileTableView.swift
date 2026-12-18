@@ -59,16 +59,13 @@ struct FileTableView: NSViewRepresentable {
         table.autoresizesOutlineColumn = false
 
         addColumn(to: table, id: .name, title: "이름", width: 220, minWidth: 80)
-        addColumn(to: table, id: .modified, title: "수정일", width: 130, minWidth: 60)
-        addColumn(to: table, id: .size, title: "크기", width: 70, minWidth: 40)
-        addColumn(to: table, id: .kind, title: "종류", width: 110, minWidth: 40)
+        for col in ListColumn.allCases {
+            addColumn(to: table, id: NSUserInterfaceItemIdentifier(col.rawValue), title: col.title,
+                      width: col.width, minWidth: col.minWidth, sortable: col.sortKey != nil)
+        }
         table.outlineTableColumn = table.tableColumn(withIdentifier: .name)   // ">" 가 붙는 열
 
-        // 열 너비·순서를 칸마다 기억
-        if model.store != nil {                         // 첫 번째 창만
-            table.autosaveName = "pane\(model.index).table"
-            table.autosaveTableColumns = true
-        }
+        // 1.5.0: 열 너비는 저장하지 않고, 실행할 때마다 칸 너비 안에 맞춘다 (옆으로 스크롤하지 않게)
 
         // 지난번 정렬 상태 표시 (delegate 연결 전에 넣어서 정렬 이벤트가 생기지 않게)
         table.sortDescriptors = [NSSortDescriptor(key: model.sortKey.rawValue, ascending: model.sortAscending)]
@@ -77,6 +74,11 @@ struct FileTableView: NSViewRepresentable {
         table.delegate = c
         table.target = c
         table.doubleAction = #selector(Coordinator.doubleClicked(_:))
+
+        // 열 머리글 우클릭 → 보일 열 고르기 (자세히 보기에서만 내용이 있음)
+        let headerMenu = NSMenu()
+        headerMenu.delegate = c
+        table.headerView?.menu = headerMenu
 
         // 끌기: 앱 안(다른 칸)으로는 복사·이동 가능, Finder 등 바깥으로는 항상 "복사"만
         table.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: true)
@@ -103,6 +105,9 @@ struct FileTableView: NSViewRepresentable {
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
+        scroll.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.scrollResized),
+                                               name: NSView.frameDidChangeNotification, object: scroll)
 
         c.apply(model: model)
         return scroll
@@ -121,12 +126,12 @@ struct FileTableView: NSViewRepresentable {
     }
 
     private func addColumn(to table: NSTableView, id: NSUserInterfaceItemIdentifier,
-                           title: String, width: CGFloat, minWidth: CGFloat) {
+                           title: String, width: CGFloat, minWidth: CGFloat, sortable: Bool = true) {
         let column = NSTableColumn(identifier: id)
         column.title = title
         column.width = width
         column.minWidth = minWidth
-        column.sortDescriptorPrototype = NSSortDescriptor(key: id.rawValue, ascending: true)
+        if sortable { column.sortDescriptorPrototype = NSSortDescriptor(key: id.rawValue, ascending: true) }
         if id == .size { column.headerCell.alignment = .right }
         table.addTableColumn(column)
     }
@@ -134,7 +139,7 @@ struct FileTableView: NSViewRepresentable {
     // MARK: - 표와 모델(PaneModel) 사이를 이어 주는 연결자
 
     @MainActor
-    final class Coordinator: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate, FileListHost {
+    final class Coordinator: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate, FileListHost {
         var parent: FileTableView
         weak var table: FileTable?
         let renamer = RenameEditor()
@@ -174,6 +179,8 @@ struct FileTableView: NSViewRepresentable {
             }
 
             // 설정에서 미리보기를 켜거나 끄면 보이는 줄의 아이콘만 다시 그림 (펼친 상태 유지)
+            applyColumnVisibility(model: model)
+
             if shownThumbnails != AppSettings.shared.showThumbnails {
                 shownThumbnails = AppSettings.shared.showThumbnails
                 let visible = table.rows(in: table.visibleRect)
@@ -189,6 +196,68 @@ struct FileTableView: NSViewRepresentable {
                 table.selectRowIndexes(wanted, byExtendingSelection: false)
             }
         }
+
+        // 열 너비 맞추기: 보이는 열이 칸 너비 안에 들어오게 (이름 열이 남는 만큼, 나머지 열은 균일하게)
+        private var fittedSignature = ""
+        @objc func scrollResized() { fitColumns(force: false) }
+
+        func fitColumns(force: Bool) {
+            guard let table, let scroll = table.enclosingScrollView else { return }
+            let available = scroll.contentSize.width
+            guard available > 50 else { return }
+            let others = table.tableColumns.filter { !$0.isHidden && $0.identifier != .name }
+            let signature = others.map(\.identifier.rawValue).joined(separator: ",")
+            guard force || signature != fittedSignature else { return }
+            fittedSignature = signature
+            guard let nameCol = table.tableColumn(withIdentifier: .name) else { return }
+            let spacing = table.intercellSpacing.width
+            let usable = available - spacing * CGFloat(others.count + 1) - 4
+            // 이름 열에 최소 45%를 남기고, 나머지 열은 같은 비율로 줄임
+            let share = others.isEmpty ? 0 : min(usable * 0.55 / CGFloat(others.count), 130)
+            for col in others { col.width = max(col.minWidth, min(col.width, share)) }
+            let used = others.reduce(0) { $0 + $1.width }
+            nameCol.width = max(nameCol.minWidth, usable - used)
+        }
+
+        // 간단히 보기: 이름 열만 / 자세히 보기: 고른 열만 (이름 열은 항상)
+        private func applyColumnVisibility(model: PaneModel) {
+            guard let table else { return }
+            defer { fitColumns(force: false) }
+            for col in ListColumn.allCases {
+                let tc = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(col.rawValue))
+                let wanted = model.listDetail && model.visibleColumns.contains(col)
+                if let tc, tc.isHidden == wanted { tc.isHidden = !wanted }
+            }
+        }
+
+        // 머리글 우클릭 메뉴: 체크 = 보이는 열
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            menu.removeAllItems()
+            let model = parent.model
+            guard model.listDetail else { return }       // 간단히 보기에서는 메뉴 없음
+            let nameItem = NSMenuItem(title: "이름", action: nil, keyEquivalent: "")
+            nameItem.state = .on
+            nameItem.isEnabled = false                   // 이름 열은 항상 보임
+            menu.addItem(nameItem)
+            for col in ListColumn.allCases {
+                let item = NSMenuItem(title: col.title, action: #selector(toggleColumn(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = col.rawValue
+                item.state = model.visibleColumns.contains(col) ? .on : .off
+                menu.addItem(item)
+            }
+            menu.addItem(.separator())
+            let reset = NSMenuItem(title: "열 초기화", action: #selector(resetColumns), keyEquivalent: "")
+            reset.target = self
+            menu.addItem(reset)
+        }
+
+        @objc private func toggleColumn(_ sender: NSMenuItem) {
+            guard let raw = sender.representedObject as? String, let col = ListColumn(rawValue: raw) else { return }
+            parent.model.toggleColumn(col)
+        }
+
+        @objc private func resetColumns() { parent.model.resetColumns() }
 
         // 목록을 새로 만들고, 펼쳐 두었던 폴더는 다시 읽어서 펼침.
         // 내용이 그대로면 화면을 건드리지 않음 (이름 편집 중이 끊기지 않게)
@@ -308,8 +377,17 @@ struct FileTableView: NSViewRepresentable {
                 cell.showIcon(for: file)
             case .modified:
                 cell.textField?.stringValue = file.modified.map { $0.formatted(date: .numeric, time: .shortened) } ?? "--"
+            case .created:
+                cell.textField?.stringValue = file.created.map { $0.formatted(date: .numeric, time: .shortened) } ?? "--"
+            case .lastUsed:
+                cell.textField?.stringValue = file.lastUsed.map { $0.formatted(date: .numeric, time: .shortened) } ?? "--"
+            case .added:
+                cell.textField?.stringValue = file.added.map { $0.formatted(date: .numeric, time: .shortened) } ?? "--"
             case .size:
                 cell.textField?.stringValue = file.size.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "--"
+            case .version:   // 앱·패키지만 값이 있음 (보이는 줄만 읽음)
+                let info = Bundle(url: file.url)?.infoDictionary
+                cell.textField?.stringValue = (info?["CFBundleShortVersionString"] as? String) ?? "--"
             default:
                 cell.textField?.stringValue = file.kind
             }
@@ -387,6 +465,10 @@ extension NSUserInterfaceItemIdentifier {
     static let modified = NSUserInterfaceItemIdentifier("modified")
     static let size = NSUserInterfaceItemIdentifier("size")
     static let kind = NSUserInterfaceItemIdentifier("kind")
+    static let created = NSUserInterfaceItemIdentifier("created")
+    static let lastUsed = NSUserInterfaceItemIdentifier("lastUsed")
+    static let added = NSUserInterfaceItemIdentifier("added")
+    static let version = NSUserInterfaceItemIdentifier("version")
 }
 
 // MARK: - 표의 칸 하나 (이름 열이면 아이콘 포함)
