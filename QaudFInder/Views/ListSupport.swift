@@ -428,10 +428,32 @@ final class FileCommands: NSObject {
         let item = NSMenuItem(title: title, action: #selector(openWithApp(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = app
-        let icon = NSWorkspace.shared.icon(forFile: app.path)
-        icon.size = NSSize(width: 16, height: 16)
-        item.image = icon
+        // macOS 최신판은 메뉴 항목의 image를 숨기는 경우가 있어, 아이콘을 제목 글자 앞에 끼워 넣음 (1.4.1)
+        let attach = NSTextAttachment()
+        attach.image = Self.menuIcon(for: app)
+        attach.bounds = NSRect(x: 0, y: -3, width: 16, height: 16)
+        let text = NSMutableAttributedString(attachment: attach)
+        text.append(NSAttributedString(string: "  " + title, attributes: [.font: NSFont.menuFont(ofSize: 0)]))
+        item.attributedTitle = text
         return item
+    }
+
+    // 메뉴 항목에 넣는 앱 아이콘 (1.4.1): 시스템이 주는 아이콘 객체를 그대로 쓰지 않고
+    // 16pt(레티나 32px) 그림으로 직접 그려서 넣음. 메뉴에서 아이콘이 안 보이던 문제 대비
+    private static var menuIconCache: [String: NSImage] = [:]
+
+    private static func menuIcon(for app: URL) -> NSImage {
+        let key = app.standardizedFileURL.path
+        if let hit = menuIconCache[key] { return hit }
+        let source = NSWorkspace.shared.icon(forFile: key)
+        let side: CGFloat = 16
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            source.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
+            return true
+        }
+        image.isTemplate = false          // 색을 그대로 (메뉴 글자색으로 칠하지 않음)
+        menuIconCache[key] = image
+        return image
     }
 
     private static func appName(_ app: URL) -> String {

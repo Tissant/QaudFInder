@@ -77,6 +77,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ServiceSupport.register()          // 우클릭 메뉴에 "서비스" 붙이기
     }
 
+    // Dock 아이콘 우클릭 메뉴 (1.4.1)
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        let item = NSMenuItem(title: "새로운 윈도우 열기", action: #selector(openNewWindow), keyEquivalent: "")
+        item.target = self
+        menu.addItem(item)
+        return menu
+    }
+
+    @objc private func openNewWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.sendAction(#selector(NSResponder.newWindowForTab(_:)), to: nil, from: nil)
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard CopyQueue.shared.isBusy else { return .terminateNow }
 

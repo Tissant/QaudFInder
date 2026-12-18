@@ -199,6 +199,10 @@ Right-click a folder → *Change Icon…* opens a sheet with three tabs. It uses
 
 Why not SF Symbols? The SF Symbols license allows symbols for UI mockups of apps on Apple platforms, but forbids using them as content, images or clip art, or in app icons and logos. Saving a symbol as an image file inside folders (which then travel to other computers) did not fit, so we switched to Phosphor.
 
+### 1.4.1. App icons in *Open With*, Dock menu, About text
+
+The apps listed under *Open With* had no icon: this macOS ignores the menu item's image, so the icon is now inserted in front of the title text (as a text attachment). Also fixed garbled characters in the About window (the credits file lacked a UTF-8 declaration) and added *New Window* to the Dock icon's right-click menu.
+
 ---
 
 ## 4. Problems and solutions
