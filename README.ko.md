@@ -78,6 +78,7 @@ Finder 등 바깥으로 끌어낼 때는 항상 복사입니다.
 | `⌘⌫` | 휴지통으로 이동 |
 | `⌘C` / `⌘V` / `⌥⌘V` | 복사 / 붙여넣기 / 여기로 옮기기 |
 | `⌥⌘C` | 경로 복사 |
+| `⌘I` | 정보 가져오기 (읽기 전용 정보 창) |
 | `⇧⌘.` | 숨김 파일 보기 / 가리기 |
 | `⌃⌘S` | 사이드바 보기 / 가리기 |
 | `→` / `←` (리스트 보기) | 폴더 펼치기 / 접기 |
@@ -126,6 +127,7 @@ QaudFInder/
 │   ├── SidebarModel.swift     즐겨찾기 (북마크로 저장, 사라진 폴더 정리)
 │   ├── AppSettings.swift      설정 창의 값
 │   ├── Shortcuts.swift        바꿀 수 있는 단축키
+│   ├── InfoModel.swift        정보 창에 보여 줄 내용 모으기 (읽기 전용)
 │   ├── ThumbnailCache.swift   파일 내용 미리보기 (QuickLookThumbnailing)
 │   └── FileItem.swift
 └── Views/
@@ -135,6 +137,7 @@ QaudFInder/
     ├── FileTableView.swift    리스트 보기 (NSOutlineView)
     ├── FileGridView.swift     아이콘 보기 (NSCollectionView)
     ├── ListSupport.swift      단축키, 우클릭 메뉴, 끌어 놓기 규칙, 이름 바꾸기, 훑어보기
+    ├── InfoView.swift, InfoWindow.swift  정보 창 (⌘I)
     ├── PathField.swift        위쪽 막대의 경로 표시·입력칸
     ├── SettingsView.swift     설정 창 (⌘,)
     ├── StartLayoutPicker.swift 시작할 때 칸 배치 (배열 + 미리보기)

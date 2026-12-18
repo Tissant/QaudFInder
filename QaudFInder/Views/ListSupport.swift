@@ -34,6 +34,7 @@ enum ListKey {
     case paste(move: Bool)       // ⌘V 복사해서 붙여넣기 / ⌥⌘V 옮기기
     case copyPath                // ⌥⌘C 경로 복사
     case toggleHidden            // ⇧⌘. 숨김 파일 보기/가리기
+    case info                    // ⌘I 정보 가져오기
     case tab(backward: Bool)     // Tab / ⇧Tab
     case escape
 
@@ -59,6 +60,7 @@ enum ListKey {
         case .pasteMove:    self = .paste(move: true)
         case .copyPath:     self = .copyPath
         case .toggleHidden: self = .toggleHidden
+        case .info:         self = .info
         case .goToFolder, nil: return nil        // 폴더로 이동은 메뉴 막대(이동 메뉴)가 처리
         }
     }
@@ -261,6 +263,7 @@ final class FileCommands: NSObject {
         case .paste(let move):   model.pasteFromPasteboard(move: move)
         case .copyPath:          model.copyPaths(host.selectedURLs)
         case .toggleHidden:      model.toggleHidden()
+        case .info:              InfoWindows.shared.show(urls: host.selectedURLs.isEmpty ? [model.currentURL] : host.selectedURLs)
         case .tab(let backward): events?.tab(backward)
         case .escape:            events?.escape()
         }
@@ -308,6 +311,7 @@ final class FileCommands: NSObject {
             menu.addItem(.separator())
             add("이름 바꾸기", #selector(menuRename), enabled: single, action: .rename)
             add("복사", #selector(menuCopy), key: "c")
+            add("정보 가져오기", #selector(menuInfo), action: .info)
             add("휴지통으로 이동", #selector(menuTrash), action: .trash)
             menu.addItem(.separator())
             add("경로 복사", #selector(menuCopyPath), action: .copyPath)
@@ -322,6 +326,7 @@ final class FileCommands: NSObject {
                 forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
             add("새 폴더", #selector(menuNewFolder), action: .newFolder)
             add("붙여넣기", #selector(menuPaste), enabled: canPaste, key: "v")
+            add("정보 가져오기", #selector(menuInfo), action: .info)
             menu.addItem(.separator())
             add("경로 복사", #selector(menuCopyPath), action: .copyPath)
             add("Finder에서 보기", #selector(menuReveal))
@@ -354,6 +359,7 @@ final class FileCommands: NSObject {
     @objc private func menuCopy()      { handle(.copy) }
     @objc private func menuTrash()     { handle(.trash) }
     @objc private func menuCopyPath()  { handle(.copyPath) }
+    @objc private func menuInfo()      { handle(.info) }
     @objc private func menuNewFolder() { handle(.newFolder) }
     @objc private func menuPaste()     { handle(.paste(move: false)) }
     @objc private func menuReveal()    { model?.revealInFinder(host?.selectedURLs ?? []) }

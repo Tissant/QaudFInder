@@ -396,7 +396,7 @@ final class PaneModel: ObservableObject {
     }
 
     // 백그라운드에서 실행됨. 취소되면 nil.
-    nonisolated private static func totalSize(of folder: URL) -> Int64? {
+    nonisolated static func totalSize(of folder: URL) -> Int64? {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
         guard let walker = FileManager.default.enumerator(
             at: folder, includingPropertiesForKeys: keys, options: [],

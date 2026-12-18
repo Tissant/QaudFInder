@@ -78,6 +78,7 @@ Most of these can be changed in **Settings → Shortcuts** (defaults shown).
 | `⌘⌫` | Move to Trash |
 | `⌘C` / `⌘V` / `⌥⌘V` | Copy / Paste / Move here |
 | `⌥⌘C` | Copy path |
+| `⌘I` | Get Info (read-only info window) |
 | `⇧⌘.` | Show / hide hidden files |
 | `⌃⌘S` | Show / hide sidebar |
 | `→` / `←` (list view) | Expand / collapse folder |
@@ -127,6 +128,7 @@ QaudFInder/
 │   ├── AppSettings.swift      Values from the Settings window
 │   ├── Shortcuts.swift        Customizable keyboard shortcuts
 │   ├── ThumbnailCache.swift   File content previews (QuickLookThumbnailing)
+│   ├── InfoModel.swift        Collects what the info window shows (read-only)
 │   └── FileItem.swift
 └── Views/
     ├── ContentView.swift      Window: sidebar + pane layout + split/merge
@@ -135,6 +137,7 @@ QaudFInder/
     ├── FileTableView.swift    List view (NSOutlineView)
     ├── FileGridView.swift     Icon view (NSCollectionView)
     ├── ListSupport.swift      Shortcuts, context menu, drop rules, rename, Quick Look
+    ├── InfoView.swift, InfoWindow.swift  Info window (⌘I)
     ├── PathField.swift        Path display / input field in the top bar
     ├── SettingsView.swift     Settings window (⌘,)
     ├── StartLayoutPicker.swift Startup layout (grid + preview)

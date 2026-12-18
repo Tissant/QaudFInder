@@ -176,6 +176,15 @@ The "four fixed panes, two shown merged for a while" structure became a **layout
 - **Changed from the plan:** merging allows "any two panes that form a rectangle" instead of "only a pair split from each other"; otherwise top/bottom merging in a 2×2 grid would be impossible, a step back from 1.1.0. Dividers that are slightly off (within 4%) are snapped when merging.
 - **Changes after testing:** with an active pane, one `⌘`-click on an adjacent pane shows *Merge*; panes that can't be merged are ignored without a notice → fixed panes being clipped on both sides when the window shrank (the area was measured by its own fixed-size panes); the window can no longer shrink below the layout's minimum size.
 
+### 1.3.0. Info window
+
+`⌘I` (or *Get Info* in the context menu) opens QaudFInder's own **read-only** info window. Finder's own info window can't be called officially, and the AppleScript route would need a permission prompt that can reappear after every reinstall.
+
+- Shows: icon, name, size (folders are measured in the background with the same calculation as the status bar, even when the status-bar setting is off; closing the window cancels it), kind, location, created / modified / last opened, item count (folders), default app (files), resolution (images), alias or link target, hidden, owner and read/write access as text.
+- Several items → one window with the total size, counts of folders and files, and the common kind and location.
+- `⌘I` on an item whose window is already open brings that window to the front. `esc` closes it.
+- Nothing is edited or stored; there is no comment, lock or permission editing. The shortcut can be changed in Settings → Shortcuts.
+
 ---
 
 ## 4. Problems and solutions
@@ -211,9 +220,10 @@ The "four fixed panes, two shown merged for a while" structure became a **layout
 | 1.1.0 planning | Free splitting (split any pane, remove the unmerge button), bring back Get Info and archive/extract, `major.minor.patch` version numbers |
 | 1.1.0 | Path editing on double-click, Shortcuts tab in Settings, at most 6 panes (9 is too small on a laptop screen) |
 | 1.2.0 | Merge any two panes forming a rectangle, *This grid* always uses the start folders, panes 5–6 default to Home, no max-pane setting and no keyboard splitting, one `⌘`-click next to the active pane to merge |
+| 1.3.0 | Own read-only info window instead of Finder's (no permission prompt), several items → one window with totals, same item again → bring the open window forward, permissions shown as text only |
 
 **Intentionally left out:** permanent delete, batch rename, tags, tabs, recursive search (`⌘F`), NAS connections.
-(Archive/extract and Get Info (`⌘I`) were brought back during 1.1.0 planning → planned for 1.3.0 and 1.4.0.)
+(Archive/extract and Get Info (`⌘I`) were brought back during 1.1.0 planning → Get Info shipped in 1.3.0, archive/extract planned for 1.4.0.)
 
 ---
 
