@@ -31,5 +31,6 @@ struct FileItem: Identifiable, Hashable {
     let modified: Date?
     let kind: String        // "폴더", "PDF 문서" 같은 종류 설명
     let isHidden: Bool      // 숨김 파일 (흐리게 표시)
+    var iconStamp: Int = 0  // 1.4.0: 폴더 아이콘을 바꾸면 달라지는 값 (아이콘만 바뀌어도 목록이 다시 그려지게)
     var id: URL { url }
 }

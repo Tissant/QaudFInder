@@ -54,7 +54,8 @@ QaudFInder는 한 창을 **여러 칸(최대 6칸)**으로 나눠 칸마다 다�
 - 폴더를 `⌥` 누른 채 다른 칸에 놓으면 → 복사하지 않고 그 칸이 **그 폴더로 이동**
 - 복사·붙여넣기·옮기기(`⌘C`, `⌘V`, `⌥⌘V`), 이름 바꾸기(`Return`), 새 폴더(`⇧⌘N`), 경로 복사(`⌥⌘C`)
 - 화면 뒤에서 복사, 진행률·대기열·취소
-- 우클릭 메뉴: 열기, **다음으로 열기**, 훑어보기, 이름 바꾸기, 복사, 휴지통으로 이동, 경로 복사, Finder에서 보기, 사이드바에 추가, **서비스**(다른 앱·단축어가 제공하는 기능)
+- **폴더 아이콘 바꾸기**(우클릭 → 「아이콘 변경…」, 여러 폴더 한 번에): **색상** 탭(폴더 모양은 그대로 색만), **아이콘** 탭(폴더 모양 없이 기호만, 9색·굵은선/채움·9개 분류 56개 기호), **이미지** 탭(파일 선택·끌어 놓기·`⌘V`, 정사각형이 아니어도 자르지 않음). 앱이 켜져 있는 동안 `⌘Z`로 취소, 「기본 아이콘으로 되돌리기」 제공. 앱·시스템 폴더·네트워크 디스크는 막고, 외장 디스크·iCloud Drive·git 폴더는 먼저 경고합니다. 기본 단축키는 없음(설정 → 단축키에서 지정)
+- 우클릭 메뉴: 열기, **다음으로 열기**, 훑어보기, 이름 바꾸기, 복사, 정보 가져오기, **아이콘 변경…**, 휴지통으로 이동, 경로 복사, Finder에서 보기, 사이드바에 추가, **서비스**(다른 앱·단축어가 제공하는 기능)
 - 즐겨찾기는 이름을 바꾸거나 옮긴 폴더를 따라가고, 휴지통으로 간 폴더는 자동으로 정리 (연결이 끊긴 외장 디스크의 폴더는 흐리게 남김)
 
 ### 안전이 먼저
@@ -128,6 +129,9 @@ QaudFInder/
 │   ├── AppSettings.swift      설정 창의 값
 │   ├── Shortcuts.swift        바꿀 수 있는 단축키
 │   ├── InfoModel.swift        정보 창에 보여 줄 내용 모으기 (읽기 전용)
+│   ├── FolderIconService.swift 폴더 아이콘: 검사·그리기·적용·되돌리기·취소
+│   ├── SymbolCatalog.swift    「아이콘」 탭의 색 9개·기호 56개 목록
+│   ├── PhosphorData.swift     Phosphor 아이콘 그림을 글자로 넣은 것 (자동 생성)
 │   ├── ThumbnailCache.swift   파일 내용 미리보기 (QuickLookThumbnailing)
 │   └── FileItem.swift
 └── Views/
@@ -138,6 +142,7 @@ QaudFInder/
     ├── FileGridView.swift     아이콘 보기 (NSCollectionView)
     ├── ListSupport.swift      단축키, 우클릭 메뉴, 끌어 놓기 규칙, 이름 바꾸기, 훑어보기
     ├── InfoView.swift, InfoWindow.swift  정보 창 (⌘I)
+    ├── FolderIconSheet.swift  「아이콘 변경…」 시트 (색상·아이콘·이미지)
     ├── PathField.swift        위쪽 막대의 경로 표시·입력칸
     ├── SettingsView.swift     설정 창 (⌘,)
     ├── StartLayoutPicker.swift 시작할 때 칸 배치 (배열 + 미리보기)
@@ -159,3 +164,7 @@ Tools/
 ## 라이선스
 
 [MIT](LICENSE) © 2026 Tissant
+
+### 외부 자료
+
+폴더 아이콘 기능의 기호는 [Phosphor Icons](https://github.com/phosphor-icons/core)(MIT 라이선스, © 2023 Phosphor Icons)입니다. `Models/PhosphorData.swift`에 글자로 넣어 두었습니다.

@@ -84,7 +84,7 @@ struct KeyCombo: Equatable, Codable, Hashable {
 // MARK: - 바꿀 수 있는 단축키
 
 enum ShortcutAction: String, CaseIterable, Identifiable {
-    case open, preview, rename, goUp, trash, newFolder, pasteMove, copyPath, toggleHidden, goToFolder, info
+    case open, preview, rename, goUp, trash, newFolder, pasteMove, copyPath, toggleHidden, goToFolder, info, changeIcon
 
     var id: String { rawValue }
 
@@ -101,6 +101,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         case .toggleHidden: return "숨김 파일 보기/가리기"
         case .goToFolder:   return "폴더로 이동 (경로 입력)"
         case .info:         return "정보 가져오기"
+        case .changeIcon:   return "아이콘 변경…"
         }
     }
 
@@ -118,6 +119,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         case .toggleHidden: return [KeyCombo(47, [.command, .shift], char: ".")]
         case .goToFolder:   return [KeyCombo(5, [.command, .shift], char: "g")]
         case .info:         return [KeyCombo(34, .command, char: "i")]
+        case .changeIcon:   return []            // 기본 단축키 없음 (설정에서 지정)
         }
     }
 }

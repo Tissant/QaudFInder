@@ -35,6 +35,7 @@ enum ListKey {
     case copyPath                // ⌥⌘C 경로 복사
     case toggleHidden            // ⇧⌘. 숨김 파일 보기/가리기
     case info                    // ⌘I 정보 가져오기
+    case changeIcon              // 아이콘 변경… (기본 단축키 없음)
     case tab(backward: Bool)     // Tab / ⇧Tab
     case escape
 
@@ -61,6 +62,7 @@ enum ListKey {
         case .copyPath:     self = .copyPath
         case .toggleHidden: self = .toggleHidden
         case .info:         self = .info
+        case .changeIcon:   self = .changeIcon
         case .goToFolder, nil: return nil        // 폴더로 이동은 메뉴 막대(이동 메뉴)가 처리
         }
     }
@@ -264,6 +266,8 @@ final class FileCommands: NSObject {
         case .copyPath:          model.copyPaths(host.selectedURLs)
         case .toggleHidden:      model.toggleHidden()
         case .info:              InfoWindows.shared.show(urls: host.selectedURLs.isEmpty ? [model.currentURL] : host.selectedURLs)
+        case .changeIcon:
+            FolderIconSheetPresenter.present(urls: host.selectedURLs, from: NSApp.keyWindow)
         case .tab(let backward): events?.tab(backward)
         case .escape:            events?.escape()
         }
@@ -312,6 +316,12 @@ final class FileCommands: NSObject {
             add("이름 바꾸기", #selector(menuRename), enabled: single, action: .rename)
             add("복사", #selector(menuCopy), key: "c")
             add("정보 가져오기", #selector(menuInfo), action: .info)
+            if host.selectedURLs.contains(where: { FolderIconService.shared.isDirectory($0) }) {
+                let canChange = host.selectedURLs.contains { url in
+                    FolderIconService.shared.isDirectory(url) && { if case .blocked = FolderIconService.shared.check(url) { return false } else { return true } }()
+                }
+                add("아이콘 변경…", #selector(menuChangeIcon), enabled: canChange, action: .changeIcon)
+            }
             add("휴지통으로 이동", #selector(menuTrash), action: .trash)
             menu.addItem(.separator())
             add("경로 복사", #selector(menuCopyPath), action: .copyPath)
@@ -360,6 +370,7 @@ final class FileCommands: NSObject {
     @objc private func menuTrash()     { handle(.trash) }
     @objc private func menuCopyPath()  { handle(.copyPath) }
     @objc private func menuInfo()      { handle(.info) }
+    @objc private func menuChangeIcon() { handle(.changeIcon) }
     @objc private func menuNewFolder() { handle(.newFolder) }
     @objc private func menuPaste()     { handle(.paste(move: false)) }
     @objc private func menuReveal()    { model?.revealInFinder(host?.selectedURLs ?? []) }

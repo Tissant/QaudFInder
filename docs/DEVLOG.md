@@ -185,6 +185,20 @@ The "four fixed panes, two shown merged for a while" structure became a **layout
 - `⌘I` on an item whose window is already open brings that window to the front. `esc` closes it.
 - Nothing is edited or stored; there is no comment, lock or permission editing. The shortcut can be changed in Settings → Shortcuts.
 
+### 1.4.0. Folder icons
+
+Right-click a folder → *Change Icon…* opens a sheet with three tabs. It uses only the official `NSWorkspace.setIcon` (the same thing as pasting an icon in Finder's *Get Info*): macOS stores a hidden `Icon` file in the folder, so the icon survives copying the folder to another Mac. *Reset* passes `nil` to the same function — there is no code that deletes files.
+
+- **Color**: keeps the folder shape and changes only the color (9 fixed colors; *amber* is a darker yellow so white-on-yellow problems don't come back).
+- **Icon**: the symbol alone in the chosen color, outline or filled, 56 symbols in 9 categories from Phosphor Icons (MIT). Symbols drawn small on top of a folder were unreadable in list view (16 px), so the folder shape was dropped for this tab and the symbol fills 88% of the icon.
+- **Image**: file chooser, drag & drop, `⌘V` (a copied image, or the icon of a copied file or folder). Non-square images are never cropped; large ones are scaled down to 1024 px so the hidden file stays small. Files over 50 MB or not readable as images are refused.
+- Several folders at once; `⌘Z` while the app is running; *Reset to Default Icon*.
+- Blocked: apps and packages (the app's signature could break), system folders, read-only or network volumes, folders without write permission. Warned first: external disks, iCloud Drive, git repositories (the hidden `Icon` file may be synced or committed, and shows as `Icon?` on Windows).
+- Panes showing the folder redraw immediately: `FileItem` carries an icon stamp so a changed icon counts as a change.
+- Phosphor artwork is embedded as text (`PhosphorData.swift`) instead of resource files, so it needs no image files and no packages. No default shortcut; assign one in Settings.
+
+Why not SF Symbols? The SF Symbols license allows symbols for UI mockups of apps on Apple platforms, but forbids using them as content, images or clip art, or in app icons and logos. Saving a symbol as an image file inside folders (which then travel to other computers) did not fit, so we switched to Phosphor.
+
 ---
 
 ## 4. Problems and solutions
@@ -221,9 +235,10 @@ The "four fixed panes, two shown merged for a while" structure became a **layout
 | 1.1.0 | Path editing on double-click, Shortcuts tab in Settings, at most 6 panes (9 is too small on a laptop screen) |
 | 1.2.0 | Merge any two panes forming a rectangle, *This grid* always uses the start folders, panes 5–6 default to Home, no max-pane setting and no keyboard splitting, one `⌘`-click next to the active pane to merge |
 | 1.3.0 | Own read-only info window instead of Finder's (no permission prompt), several items → one window with totals, same item again → bring the open window forward, permissions shown as text only |
+| 1.4.0 | Folder icons via three tabs (Color / Icon / Image), Phosphor instead of SF Symbols (license), symbol-only icons (no folder shape) because symbols on a folder were unreadable at list size, amber added next to yellow, no automatic backup of the old icon (`⌘Z` only while the app runs), network disks blocked |
 
 **Intentionally left out:** permanent delete, batch rename, tags, tabs, recursive search (`⌘F`), NAS connections.
-(Archive/extract and Get Info (`⌘I`) were brought back during 1.1.0 planning → Get Info shipped in 1.3.0, archive/extract planned for 1.4.0.)
+(Archive/extract and Get Info (`⌘I`) were brought back during 1.1.0 planning → Get Info shipped in 1.3.0, archive/extract postponed.)
 
 ---
 

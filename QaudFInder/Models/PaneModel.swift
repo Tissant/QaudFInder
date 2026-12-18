@@ -309,7 +309,8 @@ final class PaneModel: ObservableObject {
                 size: isDir ? nil : v?.fileSize.map { Int64($0) },
                 modified: v?.contentModificationDate,
                 kind: v?.localizedTypeDescription ?? "",
-                isHidden: (v?.isHidden ?? false) || u.lastPathComponent.hasPrefix(".")
+                isHidden: (v?.isHidden ?? false) || u.lastPathComponent.hasPrefix("."),
+                iconStamp: isDir ? IconStamps.shared.value(for: u) : 0
             )
         })
     }

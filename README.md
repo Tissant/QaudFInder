@@ -54,7 +54,8 @@ QaudFInder splits one window into **several panes (up to 6)**, each with its own
 - Drop a folder with `⌥` held → the target pane **opens that folder** instead of copying
 - Copy / paste / move (`⌘C`, `⌘V`, `⌥⌘V`), rename (`Return`), new folder (`⇧⌘N`), copy path (`⌥⌘C`)
 - Background copying with a progress bar, queue and cancel
-- Context menu: Open, **Open With**, Quick Look, Rename, Copy, Move to Trash, Copy Path, Show in Finder, Add to Sidebar, **Services** (actions from other apps and Shortcuts)
+- **Change folder icon** (right-click → *Change Icon…*, works on several folders at once): a **Color** tab (the folder shape stays, only the color changes), an **Icon** tab (a symbol without the folder shape in one of 9 colors, outline or filled, 56 symbols in 9 categories) and an **Image** tab (choose a file, drag & drop, or `⌘V`; non-square images are never cropped). `⌘Z` undoes it while the app is running; *Reset to Default Icon* removes it. Apps, system folders and network disks are blocked; external disks, iCloud Drive and git folders show a warning first. No default shortcut (set one in Settings → Shortcuts)
+- Context menu: Open, **Open With**, Quick Look, Rename, Copy, Get Info, **Change Icon…**, Move to Trash, Copy Path, Show in Finder, Add to Sidebar, **Services** (actions from other apps and Shortcuts)
 - Favorites follow renamed or moved folders; folders moved to the Trash are removed automatically (folders on a disconnected external drive stay, dimmed)
 
 ### Safety first
@@ -129,6 +130,9 @@ QaudFInder/
 │   ├── Shortcuts.swift        Customizable keyboard shortcuts
 │   ├── ThumbnailCache.swift   File content previews (QuickLookThumbnailing)
 │   ├── InfoModel.swift        Collects what the info window shows (read-only)
+│   ├── FolderIconService.swift Folder icon: checks, drawing, apply / reset / undo
+│   ├── SymbolCatalog.swift    The 9 colors and 56 symbols of the Icon tab
+│   ├── PhosphorData.swift     Phosphor icon artwork as text (generated)
 │   └── FileItem.swift
 └── Views/
     ├── ContentView.swift      Window: sidebar + pane layout + split/merge
@@ -138,6 +142,7 @@ QaudFInder/
     ├── FileGridView.swift     Icon view (NSCollectionView)
     ├── ListSupport.swift      Shortcuts, context menu, drop rules, rename, Quick Look
     ├── InfoView.swift, InfoWindow.swift  Info window (⌘I)
+    ├── FolderIconSheet.swift  "Change Icon…" sheet (Color / Icon / Image)
     ├── PathField.swift        Path display / input field in the top bar
     ├── SettingsView.swift     Settings window (⌘,)
     ├── StartLayoutPicker.swift Startup layout (grid + preview)
@@ -159,3 +164,7 @@ QaudFInder was designed and tested by [Tissant](https://github.com/Tissant) and 
 ## License
 
 [MIT](LICENSE) © 2026 Tissant
+
+### Third-party
+
+The symbols in the folder icon feature are from [Phosphor Icons](https://github.com/phosphor-icons/core) — MIT License, © 2023 Phosphor Icons. They are embedded as text in `Models/PhosphorData.swift`.

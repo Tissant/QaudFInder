@@ -207,7 +207,8 @@ private struct ShortcutSettings: View {
     }
 
     private func label(for action: ShortcutAction) -> String {
-        store.combos(for: action).map(\.display).joined(separator: " , ")
+        let text = store.combos(for: action).map(\.display).joined(separator: " , ")
+        return text.isEmpty ? "지정 안 함" : text
     }
 
     // 다음에 누르는 키 하나를 가로채서 새 단축키로 (이 창 안에서만, 그 키는 다른 곳으로 가지 않음)
